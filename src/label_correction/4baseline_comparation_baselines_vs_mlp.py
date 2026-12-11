@@ -65,25 +65,25 @@ ORDEM_LEGENDA = [
 ]
 
 # ==========================================
-# AJUSTE FINO DOS EMPATES E MÍNIMOS
+# AJUSTE DOS EMPATES E MÍNIMOS
 # Formato: indice_eixo: (d_ang, mult_r)
 # d_ang: desvio angular (esquerda/direita). Positivo = direita.
-# mult_r: desvio radial (cima/baixo). Positivo = mais para fora (cima).
+# mult_r: desvio radial (cima/baixo). Positivo = mais para.
 # ==========================================
 AJUSTE_EMPATE_GLOBAL = {
     0: (0, 0.32),  # Accuracy
-    3: ( 0.00001, 0.27),  # Macro F1 (Mais para a direita e para cima)
-    5: ( 0.25, 0.38),  # Weighted Recall (Em cima do ponto)
+    3: ( 0.00001, 0.27),  # Macro F1
+    5: ( 0.25, 0.38),  # Weighted Recall
     6: ( 0.10, 0.30),  # Weighted F1
 }
 
 AJUSTE_EMPATE_CLASSES = {
     3: (-0.10, 0.24),  # Facto F1
-    8: ( 0.30, 0.35),  # Viés F1 (Mais para a direita e para cima)
+    8: ( 0.30, 0.35),  # Viés F1
 }
 
 AJUSTE_MINIMO_CLASSES = {
-    6: -0.25,          # Viés Precision (Mínimo mais para baixo)
+    6: -0.25,          # Viés Precision
 }
 
 # ==========================================
@@ -140,7 +140,6 @@ def criar_handles_legenda(nomes):
 
 
 def desenhar_empate_colorido(ax, ang, r_emp, vencedores):
-    # Textos novamente maiores para serem legíveis
     linha_cima = TextArea("Empate", textprops=dict(color="#222222", fontsize=7.0, fontweight="bold"))
     sep_txt = " vs. " if len(vencedores) == 2 else " / "
     partes_baixo = [TextArea("(", textprops=dict(color="#222222", fontsize=6.5, fontweight="bold"))]
@@ -154,7 +153,7 @@ def desenhar_empate_colorido(ax, ang, r_emp, vencedores):
     linha_baixo = HPacker(children=partes_baixo, align="center", pad=0, sep=0)
     caixa = VPacker(children=[linha_cima, linha_baixo], align="center", pad=0, sep=1)
     
-    # Caixa com padding ligeiramente maior e fundo sólido
+    # Caixa com padding e borda arredondada
     ab = AnnotationBbox(caixa, (ang, r_emp), xycoords="data", frameon=True,
                         bboxprops=dict(boxstyle="round,pad=0.2", fc="white", ec="#D1D5DB", lw=0.5, alpha=1.0),
                         zorder=15)
@@ -180,12 +179,12 @@ def desenhar_maximo_e_minimo(ax, ang, vals_dict, span, y_min, bbox_style, i, aju
 
     # --- MÍNIMO ---
     if min_val < max_val:
-        # Puxa ajuste específico do eixo, se existir. Senão, usa o padrão.
+        # Se este eixo tiver ajuste próprio usa esse valor, senão alterna +0.05/-0.05
         d_ang_min = ajustes_minimo.get(i, 0.05 if i % 2 == 0 else -0.05) if ajustes_minimo else (0.05 if i % 2 == 0 else -0.05)
         
-        # Ajuste radial para o mínimo (padrão span * 0.14)
-        # Se houver um ajuste de desvio radial específico, aplica-se (ou usa o valor padrão)
+        # Põe o rótulo um pouco abaixo do ponto sem passar do limite de baixo
         pos_min = max(min_val - span * 0.14, y_min + span * 0.05)
+        # Rótulo do mínimo com a cor do pior modelo
         vmin = perdedores[0]
         
         ax.text(ang + d_ang_min, pos_min, f"{min_val:.2f}",
