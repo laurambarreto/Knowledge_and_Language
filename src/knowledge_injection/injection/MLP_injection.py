@@ -1,5 +1,20 @@
 '''
-demorou 21h20min
+demorou 20min -- versao bert disambiguated
+=======================================================
+RELATÓRIO DE CLASSIFICAÇÃO (BERTimbau + MLP - Entidades Ruidosas)
+=======================================================
+              precision    recall  f1-score   support
+
+Citação (-1)       0.95      0.91      0.93       417
+   Facto (0)       0.91      0.96      0.94      1273
+    Viés (1)       0.65      0.47      0.54       168
+
+    accuracy                           0.90      1858
+   macro avg       0.84      0.78      0.80      1858
+weighted avg       0.90      0.90      0.90      1858
+
+
+demorou 20min -- versao 5
 =======================================================
 RELATÓRIO DE CLASSIFICAÇÃO (BERTimbau + MLP Conhecimento)
 =======================================================
@@ -11,6 +26,20 @@ Citação (-1)       0.94      0.90      0.92       417
 
     accuracy                           0.90      1858
    macro avg       0.81      0.80      0.81      1858
+weighted avg       0.90      0.90      0.90      1858
+
+demorou 19min -- versao 7
+=======================================================
+RELATÓRIO DE CLASSIFICAÇÃO (BERTimbau + MLP Conhecimento)
+=======================================================
+              precision    recall  f1-score   support
+
+Citação (-1)       0.93      0.93      0.93       417
+   Facto (0)       0.93      0.94      0.94      1273
+    Viés (1)       0.61      0.51      0.55       168
+
+    accuracy                           0.90      1858
+   macro avg       0.82      0.79      0.81      1858
 weighted avg       0.90      0.90      0.90      1858
 '''
 

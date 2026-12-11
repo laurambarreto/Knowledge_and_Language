@@ -1,3 +1,37 @@
+''' versão 7
+=======================================================
+IMPACTO DO RELEVANCE SCORING (THRESHOLD >= 0.2)
+=======================================================
+Total de frases no dataset:           6191
+Frases com entidades ANTES do RS:     3181 (51.38%)
+Frases com entidades DEPOIS do RS:    2932 (47.36%)
+Entidades mantidas:                   5164 de 5741 (89.9%)
+
+Resumo estatístico da similaridade (todas as entidades):
+count    5741.000000
+mean        0.388165
+std         0.156921
+min        -0.139763
+25%         0.279027
+50%         0.392914
+75%         0.501998
+max         0.898687
+Name: similarity, dtype: float64
+
+--- TOP 5 MAIS SIMILARES ---
+[0.899] União Brasil (Fixed_Dict) -> União Brasil: partido político brasileiro.
+[0.881] Zâmbia (Wikidata_Heuristic) -> Zâmbia: país de áfrica.
+[0.881] Zâmbia (Wikidata_Heuristic) -> Zâmbia: país de áfrica.
+[0.867] Gabão (Wikidata_Heuristic) -> Gabão: país de áfrica.
+[0.867] Gabão (Wikidata_Heuristic) -> Gabão: país de áfrica.
+
+--- BOTTOM 5 MENOS SIMILARES (Removidas) ---
+[-0.108] BA (Wikidata_Heuristic) -> Boeing: fabricante de veículos aéreos sediada nos estados unidos.
+[-0.109] BA (Wikidata_Heuristic) -> Boeing: fabricante de veículos aéreos sediada nos estados unidos.
+[-0.121] BA (Wikidata_Heuristic) -> Boeing: fabricante de veículos aéreos sediada nos estados unidos.
+[-0.124] BA (Wikidata_Heuristic) -> Boeing: fabricante de veículos aéreos sediada nos estados unidos.
+[-0.140] CVR (Wikidata_Heuristic) -> Vale: empresa de mineração multinacional.'''
+
 import pandas as pd
 import ast
 import torch
@@ -7,8 +41,8 @@ import matplotlib.gridspec as gridspec
 from sentence_transformers import SentenceTransformer, util
 
 # 1. Carregar dados e modelo multilingue
-INPUT_CSV = "../entities_linking/data/hybrid_approach/entities_hybrid_linked_v5.csv"
-OUTPUT_CSV = "final_extracted_entities_v5.csv"
+INPUT_CSV = "../entities_linking/extracted_entities/hybrid_approach/entities_hybrid_linked_v7_final.csv"
+OUTPUT_CSV = "final_extracted_entities_v7.csv"
 THRESHOLD = 0.20  # Limiar de corte
 
 df = pd.read_csv(INPUT_CSV)
@@ -126,7 +160,7 @@ for col_idx, (src, cor, titulo) in enumerate(fontes):
     ax.legend(loc='upper right', fontsize=8.5)
     ax.grid(alpha=0.3)
 
-plt.savefig("figs/relevance_distribution_v5.png", dpi=150, bbox_inches='tight')
+plt.savefig("figs/relevance_distribution_v7.png", dpi=150, bbox_inches='tight')
 plt.show()
 
 # 6. Top 5 e Bottom 5
