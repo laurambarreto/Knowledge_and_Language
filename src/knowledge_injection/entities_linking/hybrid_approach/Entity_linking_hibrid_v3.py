@@ -1,6 +1,6 @@
 '''
 
-VERSÃO 3 — Heurística + Cache + Descrições Reais
+VERSÃO 4 — Heurística + Cache + Descrições Reais
 - Fixed_Dict: passa a ir buscar descrições oficiais à Wikidata (PT/EN).
 - DHBB: descrições encurtadas para a 1.ª frase.
 - Wikidata: removido o BERTimbau; substituído por filtro heurístico (PER/LOC/ORG) + cache.
@@ -10,7 +10,7 @@ VERSÃO 3 — Heurística + Cache + Descrições Reais
 ==================================================
 DATASET STATISTICS (FINAL)
 ==================================================
-demorou 1h versão 3
+demorou 1h versão 4
 Frases com entidades ligadas: 2407 (38.88%)
 
 Média por classe:
@@ -36,9 +36,11 @@ from tqdm import tqdm
 import json
 import re
 
-# --- Setup ---
+# --- Setup e Carregamento de Modelos/Dados ---
+# Carrega o modelo grande de língua portuguesa do spaCy para extração de entidades (NER)
 nlp = spacy.load("pt_core_news_lg")
 
+# Tenta carregar a base de conhecimento local do DHBB (Dicionário Histórico-Biográfico Brasileiro)
 try:
     with open("dhbb_corpus.json", "r", encoding="utf-8") as f:
         DHBB_CORPUS = json.load(f)
@@ -47,6 +49,7 @@ except FileNotFoundError:
     DHBB_CORPUS = {}
     print("Aviso: dhbb_corpus.json não encontrado.")
 
+# Dicionário estático ("Dicionário de Ouro") com os QIDs da Wikidata para as entidades mais críticas/frequentes
 QIDS_FIXOS = {
     "Lula": "Q37181", "Luiz Inácio Lula da Silva": "Q37181",
     "Bolsonaro": "Q10304982", "Jair Bolsonaro": "Q10304982",
@@ -68,6 +71,8 @@ QIDS_FIXOS = {
     "Congo": "Q974", "RDC": "Q974", "República Democrática do Congo": "Q974",
     "Kinshasa": "Q3838", "Bukavu": "Q222279"
 }
+
+# Conjunto de palavras genéricas ou altamente ambíguas a ignorar imediatamente
 BLACKLIST = {
     "estado", "casa", "novo", "terra", "rio", "país", "câmara", "senado", "república",
     "justiça", "norte", "sul", "leste", "oeste", "centro", "defesa", "conselho", "ação",
@@ -75,6 +80,7 @@ BLACKLIST = {
 }
 
 def encurtar_descricao(descricao):
+    """Extrai apenas a primeira frase da descrição para evitar textos excessivamente longos."""
     if not descricao:
         return ""
     descricao_curta = descricao.split('.')[0].strip()
@@ -82,12 +88,14 @@ def encurtar_descricao(descricao):
 
 def carregar_descricoes_fixas(qids_dict):
     """Vai buscar as descrições reais à Wikidata em lotes de 50 QIDs."""
+    # Remove QIDs duplicados (ex: variações de nomes que apontam para o mesmo QID)
     qids_unicos = list(set(qids_dict.values()))
     mapa_descricoes = {}
     url = "https://www.wikidata.org/w/api.php"
     headers = {"User-Agent": "FactNews-NLP-Project/1.0"}
 
     print(f"A obter descrições oficiais para {len(qids_unicos)} QIDs fixos...")
+    # Consulta a API em blocos de 50 identificadores de cada vez (limite da ação wbgetentities)
     for i in range(0, len(qids_unicos), 50):
         lote = qids_unicos[i:i+50]
         params = {
@@ -99,6 +107,7 @@ def carregar_descricoes_fixas(qids_dict):
         }
         try:
             resp = requests.get(url, params=params, headers=headers, timeout=20).json()
+            # Dá preferência à etiqueta e descrição em português, usa inglês como fallback
             for qid, dados in resp.get("entities", {}).items():
                 desc = (dados.get("descriptions", {}).get("pt", {}).get("value") or
                         dados.get("descriptions", {}).get("en", {}).get("value") or "")
@@ -111,9 +120,12 @@ def carregar_descricoes_fixas(qids_dict):
 
 # Carrega as descrições reais uma única vez no início
 DESCRICOES_QIDS_FIXOS = carregar_descricoes_fixas(QIDS_FIXOS)
+# Dicionário em memória para evitar pedidos HTTP repetidos para a mesma entidade/categoria
 WIKIDATA_CACHE = {}
 
 def search_wikidata_heuristic(entity_text, spacy_label, lang="pt"):
+    """Consulta a Wikidata e seleciona o primeiro candidato compatível via palavras-chave heurísticas, usando cache."""
+    # Verifica primeiro se esta combinação já foi pesquisada anteriormente
     chave = (entity_text.lower(), spacy_label, lang)
     if chave in WIKIDATA_CACHE:
         return WIKIDATA_CACHE[chave]
@@ -127,6 +139,7 @@ def search_wikidata_heuristic(entity_text, spacy_label, lang="pt"):
         response = requests.get(url, params=params, headers=headers, timeout=20)
         results = response.json().get("search", [])
         
+        # Percorre os candidatos ordenados por relevância da Wikidata e valida o tipo semântico (PER, LOC, ORG)
         for res in results:
             desc = res.get("description", "").lower()
             qid = res.get("id")
@@ -147,19 +160,23 @@ def search_wikidata_heuristic(entity_text, spacy_label, lang="pt"):
     except:
         pass
 
+    # Guarda o resultado (mesmo que seja None) na cache para não repetir a consulta no futuro
     WIKIDATA_CACHE[chave] = resultado
     time.sleep(0.25)  # Só espera quando faz pedido real à API
     return resultado
 
 def process_dataset(input_path, output_path):
+    """Lê o dataset, extrai entidades com spaCy e executa a cascata de ligação (Blacklist -> Fixed_Dict -> DHBB -> Wikidata)."""
     df = pd.read_csv(input_path)
     results = []
     print("A extrair e ligar entidades (Heurística + Cache + Descrições Reais)...")
     for idx, row in tqdm(df.iterrows(), total=len(df), desc="A processar"):
+        # Limpeza básica da frase antes de processar com o spaCy
         sentence = str(row['sentences']).replace('"""', '').strip()
         doc = nlp(sentence)
         entities_found = []
 
+        # Itera sobre todas as entidades reconhecidas pelo spaCy na frase
         for ent in doc.ents:
             word = ent.text
 
@@ -177,7 +194,7 @@ def process_dataset(input_path, output_path):
                 })
                 continue
 
-            # 3. DHBB (Regex rigoroso)
+            # 3. DHBB (Regex rigoroso com fronteiras de palavra \b)
             dhbb_match = None
             for dhbb_title in DHBB_CORPUS.keys():
                 pattern = r'\b' + re.escape(word) + r'\b'
@@ -186,6 +203,7 @@ def process_dataset(input_path, output_path):
                     break
 
             if dhbb_match:
+                # Encurta a descrição do DHBB apenas à primeira frase
                 desc_curta = encurtar_descricao(DHBB_CORPUS[dhbb_match])
                 entities_found.append({
                     'word': word, 'qid': f"DHBB_{dhbb_match}", 'description': desc_curta,
@@ -193,7 +211,7 @@ def process_dataset(input_path, output_path):
                 })
                 continue
 
-            # 4. Wikidata (Heurística + Cache)
+            # 4. Wikidata (Heurística + Cache) como fallback
             qid, w_label, w_desc = search_wikidata_heuristic(word, ent.label_, lang="pt")
                 
             if qid:
@@ -202,6 +220,7 @@ def process_dataset(input_path, output_path):
                     'source': 'Wikidata_Heuristic', 'start_char': ent.start_char, 'end_char': ent.end_char
                 })
 
+        # Regista os dados processados da frase atual
         results.append({
             'id_sente': row['id_sente'],
             'classe': row['classe'],
@@ -209,32 +228,41 @@ def process_dataset(input_path, output_path):
             'entities': entities_found
         })
 
+        # Checkpoint: guarda progresso intermédio no disco a cada 100 frases
         if len(results) % 100 == 0:
             pd.DataFrame(results).to_csv(output_path, index=False)
 
+    # Guarda o CSV final com todas as frases e entidades ligadas
     df_results = pd.DataFrame(results)
     df_results.to_csv(output_path, index=False)
     return df_results
 
 def show_statistics(df_results):
+    """Calcula e imprime estatísticas finais de cobertura, distribuição por classe e origem das entidades."""
     print("\n" + "="*50)
     print("DATASET STATISTICS (FINAL)")
     print("="*50)
+    # Calcula o número de entidades por frase e a taxa global de frases enriquecidas
     df_results['num_entities'] = df_results['entities'].apply(len)
     total = len(df_results)
     with_ents = (df_results['num_entities'] > 0).sum()
     print(f"Frases com entidades ligadas: {with_ents} ({(with_ents/total)*100:.2f}%)")
+    
+    # Estatísticas descritivas (média, desvio padrão e contagem) agrupadas por classe
     print("\nMédia por classe:")
     print(df_results.groupby('classe')['num_entities'].agg(['mean', 'std', 'count']))
 
+    # Contabiliza o total de entidades provenientes de cada fonte (Fixed_Dict, DHBB, Wikidata_Heuristic)
     sources = [e['source'] for ent_list in df_results['entities'] for e in ent_list]
     if sources:
         print("\nOrigem das Entidades:")
         print(pd.Series(sources).value_counts())
 
 if __name__ == "__main__":
+    # Caminhos dos ficheiros de entrada e saída no Google Drive
     INPUT_CSV = "/content/drive/MyDrive/FactNews_Project/factnews.csv"
     OUTPUT_CSV = "/content/drive/MyDrive/FactNews_Project/entities_hybrid_linked_v4.csv"
 
+    # Execução do pipeline completo e exibição das estatísticas
     df_results = process_dataset(INPUT_CSV, OUTPUT_CSV)
     show_statistics(df_results)
