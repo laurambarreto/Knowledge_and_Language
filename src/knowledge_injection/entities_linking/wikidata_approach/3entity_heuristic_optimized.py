@@ -13,7 +13,7 @@ classe
  0      0.925035  1.247885   4242
  1      0.892473  1.158489    558
 
-Top 15 Entidades Mais Frequentes: Todas corretas :)
+Top 15 Entidades Mais Frequentes: Todas corretas
    Lula: 338                                            https://www.wikidata.org/wiki/Q37181
    Bolsonaro: 266
    Brasil: 184

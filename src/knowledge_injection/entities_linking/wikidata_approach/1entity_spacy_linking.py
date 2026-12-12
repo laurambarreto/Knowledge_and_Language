@@ -1,6 +1,6 @@
 ''' 
 Revelou-se razoável com 75/80% de entidades corretamente extraídas (deep seek) e 31% de frases com entidades
-Demorou 26 minutos para processar 6191 sentenças (0.25s por frase)
+Demorou 26 minutos para processar 6191 frases (0.25s por frase)
 
 O código falhou redondamente em (Siglas e Acrónimos, Nomes Ambíguos, Entidades Políticas e Geográficas Confundidas):
 Lula -> Teuthida (a lula animal)

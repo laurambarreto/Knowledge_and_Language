@@ -5,7 +5,7 @@ import torch
 import spacy
 import pandas as pd
 from tqdm import tqdm
-from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
+from sentence_transformers import SentenceTransformer, util
 from google.colab import drive
 
 # --- 1. Montar Drive e caminhos ---
@@ -14,8 +14,7 @@ drive.mount('/content/drive')
 BASE_DIR = "/content/drive/MyDrive/FactNews_Project"
 INPUT_CSV = f"{BASE_DIR}/factnews.csv"
 DHBB_INPUT_JSON = f"{BASE_DIR}/dhbb_corpus.json"
-DHBB_OUTPUT_JSON = f"{BASE_DIR}/dhbb_corpus_summarized_v6.json"
-MODEL_NAME = "csebuetnlp/mT5_multilingual_XLSum"
+DHBB_OUTPUT_JSON = f"{BASE_DIR}/dhbb_corpus_summarized_v7.json"
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"A usar dispositivo: {device}")
@@ -25,8 +24,7 @@ with open(DHBB_INPUT_JSON, "r", encoding="utf-8") as f:
     dhbb_corpus = json.load(f)
 print(f"Total de entidades no DHBB: {len(dhbb_corpus)}")
 
-# --- 3. Extrair entidades do dataset ---
-print("A identificar entidades relevantes no factnews.csv com spaCy...")
+# --- 3. Extrair entidades do dataset e cruzar com DHBB ---
 nlp = spacy.load("pt_core_news_lg")
 df = pd.read_csv(INPUT_CSV)
 
@@ -36,7 +34,6 @@ for sentence in tqdm(df['sentences'].dropna(), desc="A extrair entidades"):
     for ent in doc.ents:
         entidades_dataset.add(ent.text)
 
-# --- 4. Cruzamento ULTRA-RÁPIDO (2 segundos em vez de 20 min) ---
 dhbb_lower = [(title, title.lower(), text) for title, text in dhbb_corpus.items()]
 dhbb_relevantes = {}
 
@@ -48,7 +45,6 @@ for word in tqdm(entidades_dataset, desc="A cruzar com DHBB"):
     for title, t_low, text in dhbb_lower:
         if title in dhbb_relevantes:
             continue
-        # Filtro instantâneo em C antes de correr regex
         if w_low in t_low or t_low in w_low:
             if pattern is None:
                 pattern = re.compile(r'\b' + re.escape(w_low) + r'\b')
@@ -58,66 +54,62 @@ for word in tqdm(entidades_dataset, desc="A cruzar com DHBB"):
 
 print(f"Entidades do DHBB a resumir: {len(dhbb_relevantes)}")
 
-# --- 5. Retomar checkpoint se já existir ---
-if os.path.exists(DHBB_OUTPUT_JSON):
-    with open(DHBB_OUTPUT_JSON, "r", encoding="utf-8") as f:
-        dhbb_summarized = json.load(f)
-    print(f"Checkpoint encontrado! A retomar a partir de {len(dhbb_summarized)} resumos já feitos.")
-else:
-    dhbb_summarized = {}
+# --- 4. Carregar Sentence-BERT (mesmo modelo da V5) ---
+embedder = SentenceTransformer('paraphrase-multilingual-MiniLM-L12-v2', device=device)
 
-# Filtrar apenas os que faltam resumir
-pendentes = {k: v for k, v in dhbb_relevantes.items() if k not in dhbb_summarized}
-print(f"Faltam resumir: {len(pendentes)} entidades.")
+def resumo_extrativo(texto, max_frases=2, max_chars=280):
+    texto_limpo = re.sub(r'\s+', ' ', texto).strip()
+    doc = nlp(texto_limpo)
+    
+    # Separar em frases reais (ignorando fragmentos muito curtos)
+    frases = [sent.text.strip() for sent in doc.sents if len(sent.text.strip()) > 25]
+    if not frases:
+        return texto_limpo[:max_chars]
+    if len(frases) == 1:
+        return frases[0][:max_chars]
 
-# --- 6. Carregar modelo de Sumarização ---
-if pendentes:
-    print(f"A carregar modelo {MODEL_NAME}...")
-    tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
-    model = AutoModelForSeq2SeqLM.from_pretrained(MODEL_NAME).to(device)
-    model.eval()
+    # Filtrar frases puramente de nascimento/filiação (se existirem outras)
+    frases_uteis = [
+        f for f in frases 
+        if not any(p in f.lower() for p in ["nasceu em", "filho de", "filha de"])
+    ]
+    candidatas = frases_uteis if len(frases_uteis) >= 1 else frases
 
-    def resumir_texto(texto, max_length=65, min_length=15):
-        texto_limpo = re.sub(r'\s+', ' ', texto).strip()
-        if len(texto_limpo.split()) < 20:
-            return texto_limpo
+    # Calcular embeddings das frases e o centroide (tema central do verbete)
+    embs = embedder.encode(candidatas, convert_to_tensor=True, show_progress_bar=False)
+    centroide = embs.mean(dim=0, keepdim=True)
+    scores = util.cos_sim(embs, centroide).squeeze(1)
 
-        inputs = tokenizer(
-            texto_limpo,
-            max_length=512,
-            truncation=True,
-            return_tensors="pt"
-        ).to(device)
+    # Ordenar índices por relevância (do maior score para o menor)
+    indices_ordenados = torch.argsort(scores, descending=True).tolist()
 
-        with torch.no_grad():
-            summary_ids = model.generate(
-                inputs["input_ids"],
-                max_length=max_length,
-                min_length=min_length,
-                num_beams=4,
-                no_repeat_ngram_size=2,
-                early_stopping=True
-            )
-        return tokenizer.decode(summary_ids[0], skip_special_tokens=True)
+    # Escolher até max_frases respeitando max_chars
+    escolhidas = []
+    tamanho_atual = 0
+    for idx in indices_ordenados:
+        frase = candidatas[idx]
+        if len(escolhidas) == 0:
+            # A primeira frase mais relevante entra sempre (cortada se passar muito do limite)
+            escolhidas.append((idx, frase[:max_chars]))
+            tamanho_atual += len(frase)
+        elif len(escolhidas) < max_frases and (tamanho_atual + len(frase) + 1) <= max_chars:
+            escolhidas.append((idx, frase))
+            tamanho_atual += len(frase) + 1
 
-    # --- 7. Gerar resumos, mostrar exemplos e guardar de 50 em 50 ---
-    feitos_agora = 0
-    for title, text in tqdm(pendentes.items(), desc="A resumir verbetes"):
-        resumo = resumir_texto(text)
-        dhbb_summarized[title] = f"{title}: {resumo}"
-        feitos_agora += 1
+    # Manter a ordem original do texto para fazer sentido ao ler
+    escolhidas.sort(key=lambda x: x[0])
+    return " ".join([f for _, f in escolhidas])
 
-        # Mostrar os primeiros 10 e depois 1 a cada 25 para validar a qualidade
-        if feitos_agora <= 10 or feitos_agora % 25 == 0:
-            tqdm.write(f"\n[{feitos_agora}] {dhbb_summarized[title]}")
+# --- 5. Gerar resumos extrativos e guardar ---
+dhbb_summarized = {}
+for i, (title, text) in enumerate(tqdm(dhbb_relevantes.items(), desc="A gerar resumos extrativos"), 1):
+    resumo = resumo_extrativo(text, max_frases=2, max_chars=280)
+    dhbb_summarized[title] = f"{title}: {resumo}"
 
-        # Guardar checkpoint de 50 em 50
-        if feitos_agora % 50 == 0:
-            with open(DHBB_OUTPUT_JSON, "w", encoding="utf-8") as f:
-                json.dump(dhbb_summarized, f, ensure_ascii=False, indent=2)
+    if i <= 10:
+        tqdm.write(f"\n[{i}] {dhbb_summarized[title]}")
 
-    # Guardar no final
-    with open(DHBB_OUTPUT_JSON, "w", encoding="utf-8") as f:
-        json.dump(dhbb_summarized, f, ensure_ascii=False, indent=2)
+with open(DHBB_OUTPUT_JSON, "w", encoding="utf-8") as f:
+    json.dump(dhbb_summarized, f, ensure_ascii=False, indent=2)
 
-print(f"\nConcluído! Total de {len(dhbb_summarized)} resumos guardados em: {DHBB_OUTPUT_JSON}")
+print(f"\nConcluído! {len(dhbb_summarized)} resumos limpos guardados em: {DHBB_OUTPUT_JSON}")

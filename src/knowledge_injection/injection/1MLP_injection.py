@@ -14,7 +14,7 @@ Citação (-1)       0.95      0.91      0.93       417
 weighted avg       0.90      0.90      0.90      1858
 
 
-demorou 20min -- versao 5
+demorou 20min -- versao 4
 =======================================================
 RELATÓRIO DE CLASSIFICAÇÃO (BERTimbau + MLP Conhecimento)
 =======================================================
@@ -28,7 +28,7 @@ Citação (-1)       0.94      0.90      0.92       417
    macro avg       0.81      0.80      0.81      1858
 weighted avg       0.90      0.90      0.90      1858
 
-demorou 19min -- versao 7
+demorou 19min -- versao 6
 =======================================================
 RELATÓRIO DE CLASSIFICAÇÃO (BERTimbau + MLP Conhecimento)
 =======================================================
@@ -66,18 +66,18 @@ np.random.seed(SEED)
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"A correr em: {device}")
 
-# Caminho relativo a partir da pasta 'injection/' (ajusta se correres no Colab)
-INPUT_CSV = Path("/content/drive/MyDrive/FactNews_Project/final_extracted_entities_v5.csv")
-CACHE_VETORES = Path("vetores_conhecimento_v5.pt")
+# --- 2. Caminhos e Parâmetros ---
+INPUT_CSV = Path("/content/drive/MyDrive/FactNews_Project/final_extracted_entities_v4.csv")
+CACHE_VETORES = Path("vetores_conhecimento_v4.pt")
 MODEL_NAME = "neuralmind/bert-base-portuguese-cased"
 
-# --- 2. Carregar Dados ---
+# --- 3. Carregar Dados ---
 df = pd.read_csv(INPUT_CSV)
 print(f"Dataset carregado: {len(df)} frases.")
 
 tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
 
-# --- 3. Extrair / Carregar Vetores de Conhecimento (.pt) ---
+# --- 4. Extrair / Carregar Vetores de Conhecimento (.pt) ---
 def extrair_vetores_conhecimento(df_dados):
     extrator = BertModel.from_pretrained(MODEL_NAME).to(device)
     extrator.eval()
@@ -118,7 +118,7 @@ else:
     torch.save(vetores_conhecimento, CACHE_VETORES)
     print(f"Vetores guardados em {CACHE_VETORES}!")
 
-# --- 4. Divisão Treino / Teste (70/30 Estratificada = 1.858 frases de teste) ---
+# --- 5. Divisão Treino / Teste (70/30 Estratificado) ---
 indices = np.arange(len(df))
 idx_train, idx_test = train_test_split(
     indices, test_size=0.30, stratify=df["classe"], random_state=SEED
@@ -131,7 +131,7 @@ vet_test = [vetores_conhecimento[i] for i in idx_test]
 
 print(f"Treino: {len(df_train)} frases | Teste: {len(df_test)} frases")
 
-# --- 5. Dataset PyTorch ---
+# --- 6. Dataset PyTorch ---
 class FactNewsMLPDataset(Dataset):
     def __init__(self, df_sub, vetores, tokenizer, max_len=128):
         self.df = df_sub
@@ -160,7 +160,7 @@ class FactNewsMLPDataset(Dataset):
             "classe": torch.tensor(self.labels[idx], dtype=torch.long)
         }
 
-# --- 6. Arquitetura: BERTimbau + Fusão Tardia com MLP ---
+# --- 7. Arquitetura: BERTimbau + Fusão com MLP ---
 class BERTimbauComMLP(nn.Module):
     def __init__(self, model_name=MODEL_NAME, num_classes=3):
         super().__init__()
@@ -179,7 +179,7 @@ class BERTimbauComMLP(nn.Module):
         vetor_fundido = torch.cat((cls_frase, vetor_conhecimento), dim=1)
         return self.mlp(vetor_fundido)
 
-# --- 7. Treino e Avaliação ---
+# --- 8. Treino e Avaliação ---
 if __name__ == "__main__":
     train_loader = DataLoader(FactNewsMLPDataset(df_train, vet_train, tokenizer), batch_size=16, shuffle=True)
     test_loader = DataLoader(FactNewsMLPDataset(df_test, vet_test, tokenizer), batch_size=32, shuffle=False)
@@ -207,7 +207,7 @@ if __name__ == "__main__":
         print(f"Época {epoca + 1}/{epocas} | Loss Média: {loss_total / len(train_loader):.4f}")
 
     # Guardar modelo
-    torch.save(modelo.state_dict(), "bertimbau_mlp_factnews_v5.pt")
+    torch.save(modelo.state_dict(), "bertimbau_mlp_factnews_v4.pt")
 
     # Avaliação no Conjunto de Teste
     modelo.eval()
@@ -223,7 +223,7 @@ if __name__ == "__main__":
             y_pred.extend(preds)
             y_true.extend(lote["classe"].numpy())
 
-    # Relatório de Classificação (igual à Meta 2)
+    # Relatório de Classificação
     nomes_classes = ["Citação (-1)", "Facto (0)", "Viés (1)"]
     print("\n" + "="*55)
     print("RELATÓRIO DE CLASSIFICAÇÃO (BERTimbau + MLP Conhecimento)")

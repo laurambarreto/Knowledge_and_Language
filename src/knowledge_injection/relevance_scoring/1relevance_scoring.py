@@ -1,4 +1,4 @@
-''' versão 7
+''' versão 6
 =======================================================
 IMPACTO DO RELEVANCE SCORING (THRESHOLD >= 0.2)
 =======================================================
@@ -41,8 +41,8 @@ import matplotlib.gridspec as gridspec
 from sentence_transformers import SentenceTransformer, util
 
 # 1. Carregar dados e modelo multilingue
-INPUT_CSV = "../entities_linking/extracted_entities/hybrid_approach/entities_hybrid_linked_v7_final.csv"
-OUTPUT_CSV = "final_extracted_entities_v7.csv"
+INPUT_CSV = "../entities_linking/extracted_entities/hybrid_approach/entities_hybrid_linked_v6.csv"
+OUTPUT_CSV = "final_extracted_entities_v6.csv"
 THRESHOLD = 0.20  # Limiar de corte
 
 df = pd.read_csv(INPUT_CSV)
@@ -160,7 +160,7 @@ for col_idx, (src, cor, titulo) in enumerate(fontes):
     ax.legend(loc='upper right', fontsize=8.5)
     ax.grid(alpha=0.3)
 
-plt.savefig("figs/relevance_distribution_v7.png", dpi=150, bbox_inches='tight')
+plt.savefig("figs/relevance_distribution_v6.png", dpi=150, bbox_inches='tight')
 plt.show()
 
 # 6. Top 5 e Bottom 5

@@ -1,6 +1,6 @@
 '''
 =======================================================
-RESULTADOS FINAIS - GNN (GraphSAGE + BERTimbau + V7)
+RESULTADOS FINAIS - GNN (GraphSAGE + BERTimbau + V6)
 =======================================================
               precision    recall  f1-score   support
 
@@ -39,8 +39,8 @@ from torch_geometric.nn import SAGEConv
 # 1. CONFIGURAÇÕES E CAMINHOS
 # ==========================================
 
-INPUT_CSV =  "/content/drive/MyDrive/FactNews_Project/final_extracted_entities_v7.csv"
-CACHE_EMB_PATH = "gnn_embeddings_v7.pt"
+INPUT_CSV =  "/content/drive/MyDrive/FactNews_Project/final_extracted_entities_v6.csv"
+CACHE_EMB_PATH = "gnn_embeddings_v6.pt"
 
 MODEL_NAME = "neuralmind/bert-base-portuguese-cased"
 BATCH_SIZE = 64
@@ -61,7 +61,7 @@ print(f"A usar dispositivo: {device}")
 # ==========================================
 df = pd.read_csv(INPUT_CSV)
 
-# Deteta automaticamente se a coluna se chama 'entities' ou 'filtered_entities'
+# Colunas de entidades podem ser "entities" ou "filtered_entities"
 ent_col = "filtered_entities" if "filtered_entities" in df.columns else "entities"
 df[ent_col] = df[ent_col].apply(lambda x: ast.literal_eval(x) if isinstance(x, str) else [])
 
@@ -195,7 +195,7 @@ class FactNewsGNN(nn.Module):
 
         return self.classifier(x)
 
-# Pesos de classe para mitigar desbalanceamento (foco na classe Viés)
+# Pesos de classe para mitigar desbalanceamento
 class_weights = compute_class_weight(
     class_weight="balanced", classes=np.array([0, 1, 2]), y=y_sentences[train_idx]
 )
@@ -250,7 +250,7 @@ with torch.no_grad():
     test_true = data.y[test_mask].cpu().numpy()
 
 print("\n" + "=" * 55)
-print("RESULTADOS FINAIS - GNN (GraphSAGE + BERTimbau + V7)")
+print("RESULTADOS FINAIS - GNN (GraphSAGE + BERTimbau + V6)")
 print("=" * 55)
 print(classification_report(test_true, test_preds, target_names=target_names, digits=4))
 print("Matriz de Confusão:")

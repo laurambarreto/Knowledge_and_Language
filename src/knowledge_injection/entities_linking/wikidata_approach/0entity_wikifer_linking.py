@@ -1,4 +1,4 @@
-## Revelou-se inutilizável para o português, não extrainda mais nenhuma entidade após algumas tentativas de uso.
+## Revelou-se inutilizável para o português, não extraída mais nenhuma entidade após algumas tentativas de uso.
 ## Estima-se que demorasse 2h20min
 
 import pandas as pd

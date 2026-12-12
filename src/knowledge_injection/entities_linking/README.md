@@ -44,7 +44,7 @@ Para melhorar a qualidade do contexto político em português, foi integrado o c
 
 * Expansão do dicionário fixo, adição de uma **blacklist** para ignorar palavras ambíguas (como "estado", "casa", "rio") e descida do limiar do BERTimbau para 0.55. Atingiu **35,76% de cobertura** (~1h), mas a Wikidata continuou quase sem efeito (**7 ligações**).
 
-### V4 (`Entity_linking_hibrid_v4.py`)
+### V3 (`Entity_linking_hibrid_v3.py`)
 
 * Remoção do BERTimbau na Wikidata, substituído por **filtro heurístico com cache**. As descrições do dicionário fixo passaram a ser obtidas da Wikidata e as do DHBB foram encurtadas para a primeira frase. Atingiu **38,88% de cobertura** (~1h) e desbloqueou a Wikidata (**581 ligações**).
 

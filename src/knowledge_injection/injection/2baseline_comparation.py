@@ -36,16 +36,16 @@ colors_classes = [
 
 DADOS_GLOBAL = {
     "Baseline (Licenciatura)": [0.88, 0.79, 0.75, 0.76, 0.87, 0.88, 0.87],
-    "BERTimbau + MLP (V7)":    [0.90, 0.82, 0.79, 0.81, 0.90, 0.90, 0.90],
+    "BERTimbau + MLP (V6)":    [0.90, 0.82, 0.79, 0.81, 0.90, 0.90, 0.90],
     "BERTimbau + K-BERT":      [0.90, 0.83, 0.79, 0.81, 0.90, 0.90, 0.90],
-    "GNN (GraphSAGE + V7)":    [0.8552, 0.7411, 0.7936, 0.7624, 0.8734, 0.8552, 0.8620],
+    "GNN (GraphSAGE + V6)":    [0.8552, 0.7411, 0.7936, 0.7624, 0.8734, 0.8552, 0.8620],
 }
 
 DADOS_CLASSES = {
     "Baseline (Licenciatura)": [0.88, 0.90, 0.89, 0.91, 0.94, 0.92, 0.59, 0.40, 0.48],
-    "BERTimbau + MLP (V7)":    [0.93, 0.93, 0.93, 0.93, 0.94, 0.94, 0.61, 0.51, 0.55],
+    "BERTimbau + MLP (V6)":    [0.93, 0.93, 0.93, 0.93, 0.94, 0.94, 0.61, 0.51, 0.55],
     "BERTimbau + K-BERT":      [0.95, 0.88, 0.91, 0.92, 0.96, 0.94, 0.61, 0.53, 0.57],
-    "GNN (GraphSAGE + V7)":    [0.8470, 0.9161, 0.8802, 0.9397, 0.8696, 0.9033, 0.4367, 0.5952, 0.5038],
+    "GNN (GraphSAGE + V6)":    [0.8470, 0.9161, 0.8802, 0.9397, 0.8696, 0.9033, 0.4367, 0.5952, 0.5038],
 }
 
 ESTILOS = {
@@ -53,7 +53,7 @@ ESTILOS = {
         short="Base", color="#2563EB", color2="#93C5FD", fill_color="#DBEAFE", text_color="#1D4ED8",
         ls="--", lw=1.9, marker="o", ms=3.8, alpha=0.24, zorder=6
     ),
-    "BERTimbau + MLP (V7)": dict(
+    "BERTimbau + MLP (V6)": dict(
         short="MLP", color="#10B981", fill_color="#A7F3D0", text_color="#047857",
         ls="-", lw=1.9, marker="o", ms=3.8, alpha=0.24, zorder=2
     ),
@@ -61,7 +61,7 @@ ESTILOS = {
         short="K-BERT", color="#F59E0B", fill_color="#FDE68A", text_color="#EC6B09",
         ls="-", lw=1.9, marker="o", ms=3.8, alpha=0.24, zorder=4
     ),
-    "GNN (GraphSAGE + V7)": dict(
+    "GNN (GraphSAGE + V6)": dict(
         short="GNN", color="#EC4899", fill_color="#FBCFE8", text_color="#F91675",
         ls="-", lw=1.9, marker="o", ms=3.8, alpha=0.24, zorder=8
     ),
@@ -76,13 +76,13 @@ AJUSTE_EMPATE_GLOBAL = {
     2: ( 0.04,  0.380),  # Macro Recall (MLP / K-BERT / GNN)
     3: ( 0.00,  0.270),  # Macro F1 (MLP vs. K-BERT)
     4: ( 0.00,  0.250),  # Weighted Precision (MLP vs. K-BERT)
-    5: ( 0.16,  0.330),  # Weighted Recall (mais para cima, fora do 0.90)
-    6: ( 0.09,  0.290),  # Weighted F1 (mais para cima, fora do 0.90)
+    5: ( 0.16,  0.330),  # Weighted Recall
+    6: ( 0.09,  0.290),  # Weighted F1
 }
 
 AJUSTE_EMPATE_CLASSES = {
     5: ( 0.00,  0.195),  # Facto F1 (MLP vs. K-BERT)
-    6: ( 0.28,  0.35),  # Viés Precision (mais para cima)
+    6: ( 0.28,  0.35),  # Viés Precision
 }
 
 # ==========================================
@@ -203,22 +203,22 @@ fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15.5, 7.8), subplot_kw=dict(polar=
 fig.patch.set_facecolor("white")
 
 ordem_camadas = [
-    "GNN (GraphSAGE + V7)",
+    "GNN (GraphSAGE + V6)",
     "Baseline (Licenciatura)",
     "BERTimbau + K-BERT",
-    "BERTimbau + MLP (V7)",
+    "BERTimbau + MLP (V6)",
 ]
 ordem_prioridade = [
-    "BERTimbau + MLP (V7)",
+    "BERTimbau + MLP (V6)",
     "BERTimbau + K-BERT",
-    "GNN (GraphSAGE + V7)",
+    "GNN (GraphSAGE + V6)",
     "Baseline (Licenciatura)",
 ]
 ordem_legenda = [
     "Baseline (Licenciatura)",
-    "BERTimbau + MLP (V7)",
+    "BERTimbau + MLP (V6)",
     "BERTimbau + K-BERT",
-    "GNN (GraphSAGE + V7)",
+    "GNN (GraphSAGE + V6)",
 ]
 
 configs = [
