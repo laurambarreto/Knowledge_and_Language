@@ -31,10 +31,12 @@ Exemplos de erros (primeiros 20):
 import pandas as pd
 import ast
 
-# Carregar o teu CSV final do BERT
+# Carregar o CSV final do BERT
+# Lê o ficheiro CSV contendo as entidades desambiguadas
 df = pd.read_csv("/content/drive/MyDrive/FactNews_Project/entities_bert_disambiguated.csv")
 
 # Dicionário de "QIDs de Ouro" (os corretos para as entidades que sabemos que falharam)
+# Mapeia cada menção de entidade ao identificador (QID) esperado na Wikidata
 qids_corretos = {
     "Lula": "Q37181",
     "PT": "Q657089", # ou Q1322897 (Partido dos Trabalhadores)
@@ -48,27 +50,32 @@ qids_corretos = {
     "São Paulo": "Q174",
     "Brasil": "Q155",
     "ONU": "Q1065",
-    "União Soviética": "Q15180", # o QID correto é Q15180, mas o teu deu Q99288945 (erro)
-    "Europa": "Q46" # o QID correto é Q46, mas o teu deu Q458 (União Europeia)
+    "União Soviética": "Q15180", # o QID correto é Q15180, mas a nós apareceu Q99288945 (erro)
+    "Europa": "Q46" # o QID correto é Q46, mas o nosso deu Q458 (União Europeia)
 }
 
 # Inicializar contadores
+# Prepara os acumuladores para contabilizar verificações, acertos, erros e registos de erro
 total_entidades_testadas = 0
 acertos = 0
 erros = 0
 detalhes_erros = []
 
 # Iterar sobre as frases
+# Percorre cada linha do DataFrame para auditar as entidades extraídas
 for idx, row in df.iterrows():
     if isinstance(row['entities'], str):
         # Converter a string do CSV de volta para lista de dicionários
         try:
             entities = ast.literal_eval(row['entities'])
         except:
+            # Ignora a linha se a string não puder ser convertida com segurança
             continue
     else:
+        # Mantém diretamente o valor caso já não seja uma string
         entities = row['entities']
         
+    # Percorre cada entidade presente na linha atual
     for ent in entities:
         word = ent['word']
         qid = ent['qid']
@@ -79,12 +86,14 @@ for idx, row in df.iterrows():
             total_entidades_testadas += 1
             qid_esperado = qids_corretos[word]
             
+            # Compara o QID obtido com o QID de referência e atualiza os contadores
             if qid == qid_esperado:
                 acertos += 1
             else:
                 erros += 1
                 detalhes_erros.append(f"Palavra: {word} | Esperado: {qid_esperado} | Obtido: {qid} ({label})")
 
+# Imprime o cabeçalho e o resumo estatístico da auditoria com percentagens formatadas
 print("\n" + "="*50)
 print("AUDITORIA DE PRECISÃO (Amostra das top entidades)")
 print("="*50)
@@ -92,6 +101,7 @@ print(f"Total de entidades verificadas: {total_entidades_testadas}")
 print(f"Acertos: {acertos} ({(acertos/total_entidades_testadas)*100:.2f}%)")
 print(f"Erros: {erros} ({(erros/total_entidades_testadas)*100:.2f}%)")
 
+# Exibe os primeiros 20 exemplos de erros registados
 print("\nExemplos de erros (primeiros 20):")
 for err in detalhes_erros[:20]:
     print(f"  - {err}")
