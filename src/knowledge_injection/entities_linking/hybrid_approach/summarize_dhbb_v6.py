@@ -17,7 +17,7 @@ drive.mount('/content/drive')
 BASE_DIR = "/content/drive/MyDrive/FactNews_Project"
 INPUT_CSV = f"{BASE_DIR}/factnews.csv"
 DHBB_INPUT_JSON = f"{BASE_DIR}/dhbb_corpus.json"
-DHBB_OUTPUT_JSON = f"{BASE_DIR}/dhbb_corpus_summarized_v7.json"
+DHBB_OUTPUT_JSON = f"{BASE_DIR}/dhbb_corpus_summarized_v6.json"
 
 # Seleciona GPU (CUDA) se disponível, caso contrário, utiliza CPU
 device = "cuda" if torch.cuda.is_available() else "cpu"
