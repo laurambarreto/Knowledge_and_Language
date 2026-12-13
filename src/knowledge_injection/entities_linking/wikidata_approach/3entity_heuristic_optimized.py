@@ -1,4 +1,4 @@
-''' Tentar DBpedia Portuguese mas tem menor cobertura q wikidata
+'''
 Demorou 47 min
 ==================================================
 DATASET STATISTICS (Heuristic + Fixes)
