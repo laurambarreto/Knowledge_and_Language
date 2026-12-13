@@ -24,11 +24,11 @@ O objetivo é classificar frases jornalísticas em três categorias:
 
 ### Fase 1 — Extração, Filtragem e Injeção de Conhecimento
 
-![Diagrama da Fase 1: Entity Linking, Relevance Scoring e Métodos de Injeção de Conhecimento](diagrama1.png)
+![Diagrama da Fase 1: Entity Linking, Relevance Scoring e Métodos de Injeção de Conhecimento](diagramas/diagrama1.png)
 
 ### Fase 2 — Correção de Rótulos e Re-treino dos Modelos
 
-![Diagrama da Fase 2: N-Fold Cross-Validation, Ensemble BERT e Comparação com Dataset Corrigido](diagrama2.png)
+![Diagrama da Fase 2: N-Fold Cross-Validation, Ensemble BERT e Comparação com Dataset Corrigido](diagramas/diagrama2.png)
 
 ---
 
