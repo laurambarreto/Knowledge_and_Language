@@ -1,6 +1,6 @@
 '''
 
-VERSÃO 4 — Heurística + Cache + Descrições Reais
+VERSÃO 3 — Heurística + Cache + Descrições Reais
 - Fixed_Dict: passa a ir buscar descrições oficiais à Wikidata (PT/EN).
 - DHBB: descrições encurtadas para a 1.ª frase.
 - Wikidata: removido o BERTimbau; substituído por filtro heurístico (PER/LOC/ORG) + cache.
@@ -10,7 +10,7 @@ VERSÃO 4 — Heurística + Cache + Descrições Reais
 ==================================================
 DATASET STATISTICS (FINAL)
 ==================================================
-demorou 1h versão 4
+demorou 1h versão 3
 Frases com entidades ligadas: 2407 (38.88%)
 
 Média por classe:

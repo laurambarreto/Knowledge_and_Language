@@ -1,6 +1,6 @@
 '''
 
-VERSÃO 5 — 100% PT + Desempate Semântico (Final)
+VERSÃO 4 — 100% PT + Desempate Semântico (Final)
 - Idioma: 100% em português (uselang='pt' na API da Wikidata).
 - Fixed_Dict: removemos os QIDs de Moro e Thiago Pereira; Renan passou para desempate.
 - Desempate: quando DHBB e Wikidata encontram candidato, escolhe o melhor por similaridade
@@ -10,7 +10,7 @@ VERSÃO 5 — 100% PT + Desempate Semântico (Final)
 
 
 ==================================================
-DATASET STATISTICS (V5 - 100% PT + DESEMPATE)
+DATASET STATISTICS (V4 - 100% PT + DESEMPATE)
 ==================================================
 Frases com entidades ligadas: 2428 (39.22%) - 1h15min estimativa
 
@@ -22,7 +22,7 @@ classe
  1      0.722222  1.018628    558
 
 ==================================================
-RELATÓRIO DE COBERTURA E DESEMPATES (V5)
+RELATÓRIO DE COBERTURA E DESEMPATES (V4)
 ==================================================
 Fixed_Dict (direto):          86
 Só DHBB tinha candidato:      35
@@ -43,7 +43,7 @@ DHBB                : 1028 frases (16.60% de cobertura)
 Wikidata_Heuristic  :  666 frases (10.76% de cobertura)
  '''
 
-#%%writefile entity_linking_v5.py
+#%%writefile entity_linking_v4.py
 import pandas as pd
 import os
 import spacy
